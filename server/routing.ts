@@ -69,6 +69,9 @@ export interface RouteRule {
 const GEMINI_ARGON = "gemini-4-argon";
 const GEMINI_PRO = "gemini-3.1-pro-preview";
 const GEMINI_FLASH = "gemini-3.6-flash";
+// Model for the heavy Gemini steps. Argon is thinner-detail-wise the better writer but was not callable for this project from 30 Nov 2026
+// (trial billing: 429/403), so Pro is used for now. To go back: set this to GEMINI_ARGON (Argon -> Pro fallback is built in).
+const GEMINI_HEAVY = GEMINI_PRO;
 const CLAUDE_SONNET = "claude-sonnet-5-5";
 const CLAUDE_HAIKU = "claude-haiku-4-5";
 
@@ -77,7 +80,7 @@ export const ROUTING_MATRIX: Record<RouteClass, RouteRule> = {
     // MAX_TOKENS: spec 4,096. The analysis JSON (about 50 items with descriptions and evidence) is
     // estimated to need more than that, so it is raised. Estimate, not measured: see CLAUDE.md.
     // Measured with Argon (live check, Oct 2026): 10-11k tokens used; headroom raised to 24,576.
-    gemini: { model: GEMINI_ARGON, temperature: 0.2, maxTokens: 24_576 },
+    gemini: { model: GEMINI_HEAVY, temperature: 0.2, maxTokens: 24_576 },
     claude: { model: CLAUDE_SONNET, maxTokens: 16_384, effort: "medium" },
     spec: { geminiModel: "gemini-1.5-pro", claudeModel: "claude-3-5-sonnet", temperature: 0.2, maxTokens: 4096 },
   },
@@ -86,21 +89,21 @@ export const ROUTING_MATRIX: Record<RouteClass, RouteRule> = {
     // roughly 10k-25k tokens, so 8,192 would cut the JSON off. Raised.
     // Measured with Argon (live check, Oct 2026): the BRD used 31,290 and in another run hit the 32,768 ceiling (Pro
     // wrote the same BRD in 15-17k); the prototype used 9-15k. A bigger ceiling costs nothing unless it is used.
-    gemini: { model: GEMINI_ARGON, temperature: 0.4, maxTokens: 65_536 },
+    gemini: { model: GEMINI_HEAVY, temperature: 0.4, maxTokens: 65_536 },
     claude: { model: CLAUDE_SONNET, maxTokens: 32_768, effort: "high" },
     spec: { geminiModel: "gemini-1.5-pro", claudeModel: "claude-3-5-sonnet", temperature: 0.4, maxTokens: 8192 },
   },
   "specification": {
     // Not in the original matrix. Long structured documents derived from a finished BRD: low temperature for
     // consistency, a high ceiling because a thinking model counts its reasoning in the output.
-    gemini: { model: GEMINI_ARGON, temperature: 0.3, maxTokens: 65_536 },
+    gemini: { model: GEMINI_HEAVY, temperature: 0.3, maxTokens: 65_536 },
     claude: { model: CLAUDE_SONNET, maxTokens: 32_768, effort: "high" },
     spec: { geminiModel: GEMINI_PRO, claudeModel: CLAUDE_SONNET, temperature: 0.3, maxTokens: 32_768 },
   },
   "design-research": {
     // Not in the original matrix. A short JSON brief (comparable apps, patterns, visual direction) written
     // after searching the web; Gemini 3.x counts thinking in the ceiling, hence the headroom.
-    gemini: { model: GEMINI_ARGON, temperature: 0.4, maxTokens: 16_384 },
+    gemini: { model: GEMINI_HEAVY, temperature: 0.4, maxTokens: 16_384 },
     claude: { model: CLAUDE_SONNET, maxTokens: 16_000, effort: "medium" },
     spec: { geminiModel: GEMINI_PRO, claudeModel: CLAUDE_SONNET, temperature: 0.4, maxTokens: 16_384 },
   },

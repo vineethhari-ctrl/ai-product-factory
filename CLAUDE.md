@@ -24,6 +24,11 @@ provider key is exposed to it.
 
 ## Model Routing Architecture Matrix
 
+> **Current setting (1 Dec 2026):** the heavy Gemini steps run on **gemini-3.1-pro-preview** (`GEMINI_HEAVY` in `server/routing.ts`), backup gemini-3.6-flash.
+> Reason: the Google project is on a trial billing account, so Gemini 4 models were not callable (Argon 429, Carbon/Neon 403). Where the table below says
+> gemini-4-argon, read Pro. To return to Argon once billing is upgraded: set `GEMINI_HEAVY = GEMINI_ARGON` (Argon -> Pro fallback is still built in).
+> Pro writes thinner documents than Argon (tests and plan roughly 30-60% of the detail, BRD 75-85%; see the owner's notes).
+
 Source of truth: `server/routing.ts` (`ROUTING_MATRIX`, `TASK_ROUTE`, `TASK_PROVIDER_ORDER`). The clients read
 `geminiRoute(task)` / `claudeRoute(task)` from it; edit only that file (or override in `.env`).
 
