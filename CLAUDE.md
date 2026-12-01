@@ -4,6 +4,15 @@ Express + Vite + React app. The browser calls `/api/*`; the Express server (`ser
 routes LLM work through `server/llmRouter.ts`. No provider is called from the browser and no
 provider key is exposed to it.
 
+## Start of every new session (owner's standing instruction)
+
+Do this first, before any other work, unless `docs/PROJECT-NOTES.md` already exists in this folder:
+1. Add the repo `vineethhari-ctrl/ai-product-factory-notes` (`add_repo`, access `push`) and clone it.
+2. Read its `docs/PROJECT-NOTES.md` first.
+3. Restore `docs/` and `CLAUDE.local.md` from it into this product repo folder, as section 17 of those notes says (they are git-excluded here: add
+   `docs/` and `CLAUDE.local.md` to `.git/info/exclude`, never commit them to this repo).
+At the end of a session, copy `docs/` and `CLAUDE.local.md` back into the notes repo, scan for keys, commit and push, and say so. Never store keys.
+
 ## Commands
 - `npm run dev` – start Express + Vite (port 3000)
 - `npm run lint` – `tsc --noEmit`
