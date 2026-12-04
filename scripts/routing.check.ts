@@ -81,7 +81,7 @@ restore.forEach((r) => r());
 // Start-up log
 process.env.ANTHROPIC_API_KEY = "c";
 const lines = describeRouting();
-t("start-up log names the models and marks missing keys", lines.some((l) => l === "generate-definition: claude-sonnet-5-5 -> (gemini-3.1-pro-preview: no key) -> (gemini-3.6-flash: no key) -> offline engine"), lines.join(" | "));
+t("start-up log names the models and marks missing keys", lines.some((l) => l === "generate-definition: claude-sonnet-5-5 -> (gemini-4-argon: no key) -> (gemini-3.1-pro-preview: no key) -> offline engine"), lines.join(" | "));
 t("calls that billed no tokens are not counted", usageReport("tester", "P0").team.monthClicks === 0); // stubs report no tokens
 delete process.env.ANTHROPIC_API_KEY;
 
@@ -93,7 +93,7 @@ t("a real key (even quoted) is used", hasProviderKey("gemini"));
 delete process.env.GEMINI_API_KEY;
 
 // Second Gemini model
-t("Pro is the main Gemini model for the heavy steps, Flash is its backup", geminiModels("generate-prototype-ui").join() === "gemini-3.1-pro-preview,gemini-3.6-flash" && geminiModels("research-prototype")[0] === "gemini-3.1-pro-preview");
+t("Gemini 4 Argon is the main Gemini model for the heavy steps, Pro is its backup", geminiModels("generate-prototype-ui").join() === "gemini-4-argon,gemini-3.1-pro-preview" && geminiModels("research-prototype")[0] === "gemini-4-argon");
 process.env.AI_GEMINI_MODEL_GENERATE_PROTOTYPE_UI = "gemini-3.1-pro-preview";
 t("Pro falls back to Flash", geminiModels("generate-prototype-ui").join() === "gemini-3.1-pro-preview,gemini-3.6-flash");
 delete process.env.AI_GEMINI_MODEL_GENERATE_PROTOTYPE_UI;
@@ -103,9 +103,9 @@ t("an override to Flash still gets Pro as the second model", geminiModels("analy
 t("a model is never listed twice", new Set(geminiModels("analyze-material")).size === geminiModels("analyze-material").length);
 delete process.env.AI_GEMINI_MODEL_ANALYZE_MATERIAL;
 process.env.AI_GEMINI_FALLBACK_GENERATE_DEFINITION = "none";
-t("fallback can be switched off", geminiModels("generate-definition").join() === "gemini-3.1-pro-preview");
+t("fallback can be switched off", geminiModels("generate-definition").join() === "gemini-4-argon");
 process.env.AI_GEMINI_FALLBACK_GENERATE_DEFINITION = "gemini-a, gemini-b";
-t("fallback override", geminiModels("generate-definition").join() === "gemini-3.1-pro-preview,gemini-a,gemini-b");
+t("fallback override", geminiModels("generate-definition").join() === "gemini-4-argon,gemini-a,gemini-b");
 delete process.env.AI_GEMINI_FALLBACK_GENERATE_DEFINITION;
 
 t("503 is classed as busy", classifyGeminiError({ status: 503, message: "The model is overloaded" }) === "busy");
@@ -131,10 +131,10 @@ const realTimeout = globalThis.setTimeout;
 (globalThis as any).setTimeout = (fn: () => void) => realTimeout(fn, 0); // skip the retry backoff
 process.env.GEMINI_API_KEY = "g";
 
-let restoreClient = setGeminiClientForTests(fakeGemini((m) => (m.includes("pro") ? busy() : ok(m))));
+let restoreClient = setGeminiClientForTests(fakeGemini((m) => (m.includes("argon") ? busy() : ok(m))));
 const viaFlash = await runWithUsageContext("tester", "PF1", () => quiet(async () => ({ r: await callLLMJSON("generate-prototype-ui", "fallback prompt 1", schema), s: currentAIStatus() })));
-t("Pro busy (3 tries) -> Flash answers", viaFlash.r?.by === "gemini-3.6-flash" && tried.join() === "gemini-3.1-pro-preview,gemini-3.1-pro-preview,gemini-3.1-pro-preview,gemini-3.6-flash", tried.join());
-t("status says the AI answered, with the model", viaFlash.s?.outcome === "ai" && viaFlash.s.model === "gemini-3.6-flash", JSON.stringify(viaFlash.s));
+t("Argon busy (3 tries) -> Pro answers", viaFlash.r?.by === "gemini-3.1-pro-preview" && tried.join() === "gemini-4-argon,gemini-4-argon,gemini-4-argon,gemini-3.1-pro-preview", tried.join());
+t("status says the AI answered, with the model", viaFlash.s?.outcome === "ai" && viaFlash.s.model === "gemini-3.1-pro-preview", JSON.stringify(viaFlash.s));
 restoreClient();
 
 tried.length = 0;
@@ -161,9 +161,9 @@ t("rejected key: the second model is not tried", badKey === null && tried.length
 restoreClient();
 
 tried.length = 0;
-restoreClient = setGeminiClientForTests(fakeGemini((m) => (m.includes("pro") ? { text: "", candidates: [{ finishReason: "MAX_TOKENS" }], usageMetadata: {} } : ok(m))));
+restoreClient = setGeminiClientForTests(fakeGemini((m) => (m.includes("argon") ? { text: "", candidates: [{ finishReason: "MAX_TOKENS" }], usageMetadata: {} } : ok(m))));
 const cut = await runWithUsageContext("tester", "PF4", () => quiet(() => callGeminiJSON("generate-prototype-ui", "p", schema)));
-t("cut-off answer: the second model is tried", cut?.by === "gemini-3.6-flash" && tried.length === 2);
+t("cut-off answer: the second model is tried", cut?.by === "gemini-3.1-pro-preview" && tried.length === 2);
 restoreClient();
 
 tried.length = 0;
@@ -182,7 +182,7 @@ restoreClient = setGeminiClientForTests({ models: { generateContent: async (req:
 } } });
 const researched = await runWithUsageContext("tester", "PF7", () => quiet(() => callLLMJSON("research-prototype", "research prompt", z.object({ by: z.string(), sources: z.array(z.object({ title: z.string(), url: z.string() })).optional() }), undefined, { webSearch: true })));
 t("web search: Google Search tool on, no JSON mode", Array.isArray(seenConfig?.tools) && "googleSearch" in seenConfig.tools[0] && seenConfig.responseMimeType === undefined);
-t("web search: JSON read from prose, pages read added as sources", researched?.by === "gemini-3.1-pro-preview" && researched?.sources?.[0]?.url === "https://example.com/a", JSON.stringify(researched));
+t("web search: JSON read from prose, pages read added as sources", researched?.by === "gemini-4-argon" && researched?.sources?.[0]?.url === "https://example.com/a", JSON.stringify(researched));
 t("research has its own route: Gemini first, then Claude", providerOrder("research-prototype").join() === "gemini,claude");
 restoreClient();
 

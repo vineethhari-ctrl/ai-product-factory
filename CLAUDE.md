@@ -33,10 +33,10 @@ At the end of a session, copy `docs/` and `CLAUDE.local.md` back into the notes 
 
 ## Model Routing Architecture Matrix
 
-> **Current setting (1 Dec 2026):** the heavy Gemini steps run on **gemini-3.1-pro-preview** (`GEMINI_HEAVY` in `server/routing.ts`), backup gemini-3.6-flash.
-> Reason: the Google project is on a trial billing account, so Gemini 4 models were not callable (Argon 429, Carbon/Neon 403). Where the table below says
-> gemini-4-argon, read Pro. To return to Argon once billing is upgraded: set `GEMINI_HEAVY = GEMINI_ARGON` (Argon -> Pro fallback is still built in).
-> Pro writes thinner documents than Argon (tests and plan roughly 30-60% of the detail, BRD 75-85%; see the owner's notes).
+> **Current setting (4 Dec 2026):** the heavy Gemini steps run on **gemini-4-argon** (`GEMINI_HEAVY` in `server/routing.ts`), with Pro as the built-in fallback (Argon -> Pro -> Flash).
+> MEASURED 4 Dec on the owner's free-trial Vertex project with a service-account key: Argon answered in `global`, `us` and `eu`; Hydrogen answered in `global` and `eu` (429 once in `us`).
+> Carbon and Neon need a paid account (403 on the trial, as measured 26 Nov). The earlier 429s on 26 Nov were a quota/capacity condition, not discontinuation; the 30 Nov removal applied to
+> Antigravity and consumer apps, not the Vertex API (per a file the owner supplied, now consistent with the probe). Between 1 and 4 Dec the setting was Pro; to use Pro again set `GEMINI_HEAVY = GEMINI_PRO`.
 
 Source of truth: `server/routing.ts` (`ROUTING_MATRIX`, `TASK_ROUTE`, `TASK_PROVIDER_ORDER`). The clients read
 `geminiRoute(task)` / `claudeRoute(task)` from it; edit only that file (or override in `.env`).

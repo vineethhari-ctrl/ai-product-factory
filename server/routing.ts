@@ -69,9 +69,9 @@ export interface RouteRule {
 const GEMINI_ARGON = "gemini-4-argon";
 const GEMINI_PRO = "gemini-3.1-pro-preview";
 const GEMINI_FLASH = "gemini-3.6-flash";
-// Model for the heavy Gemini steps. Argon is thinner-detail-wise the better writer but was not callable for this project from 30 Nov 2026
-// (trial billing: 429/403), so Pro is used for now. To go back: set this to GEMINI_ARGON (Argon -> Pro fallback is built in).
-const GEMINI_HEAVY = GEMINI_PRO;
+// Model for the heavy Gemini steps: Gemini 4 Argon (Pro is the built-in fallback). Probe on 4 Dec 2026 showed Argon answers in global, us and eu on the free-trial project.
+// To use Pro instead: set this to GEMINI_PRO (Pro then falls back to Flash).
+const GEMINI_HEAVY = GEMINI_ARGON;
 const CLAUDE_SONNET = "claude-sonnet-5-5";
 const CLAUDE_HAIKU = "claude-haiku-4-5";
 
